@@ -1,0 +1,16 @@
+#!/bin/sh
+# Unter der bestehenden TTY-/DISPLAY-Bedingung der Login-Shell ausführen.
+set -eu
+delay=10
+trap 'exit 0' HUP INT TERM
+while :; do
+    read -r before _ < /proc/uptime
+    startx || :
+    read -r after _ < /proc/uptime
+    if [ $((${after%.*} - ${before%.*})) -ge 60 ]; then delay=10; fi
+    sleep "$delay"
+    case "$delay" in
+        10) delay=30 ;;
+        *) delay=300 ;;
+    esac
+done

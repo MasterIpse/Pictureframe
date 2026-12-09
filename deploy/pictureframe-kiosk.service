@@ -1,0 +1,7 @@
+[Unit]
+Description=Pictureframe Chromium in der bestehenden X11-Sitzung
+[Service]
+Type=exec
+ExecStartPre=/usr/bin/systemctl is-active --quiet pictureframe-legacy-guard.service
+ExecStart=%h/.config/pictureframe/start-chromium
+Restart=no

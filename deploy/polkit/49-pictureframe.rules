@@ -1,0 +1,17 @@
+// Vom Administrator nach Prüfung der lokalen Identitäten separat installieren.
+polkit.addRule(function(action, subject) {
+    if (subject.user !== "ilan") return;
+    if (action.id === "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") === "pictureframe-legacy-guard.service" &&
+        action.lookup("verb") === "start" && subject.local && subject.active)
+        return polkit.Result.YES;
+    if (subject.system_unit !== "pictureframe-display.service" || !subject.no_new_privileges)
+        return;
+    if (action.id === "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") === "NetworkManager.service" && action.lookup("verb") === "restart")
+        return polkit.Result.YES;
+    if (action.id === "org.freedesktop.login1.reboot" ||
+        action.id === "org.freedesktop.NetworkManager.network-control")
+        return polkit.Result.YES;
+    return polkit.Result.NO;
+});

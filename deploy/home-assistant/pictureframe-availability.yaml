@@ -1,0 +1,87 @@
+blueprint:
+  name: Pictureframe – ausbleibender Status
+  description: Auswertung auf HA. Eigener persistenter Texthelfer je Gerät, ohne initial-Wert.
+  domain: automation
+  input:
+    sequence_sensor:
+      name: Überwachungssequenz des Rahmens (MQTT Discovery)
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+    outage_helper:
+      name: Persistenter Texthelfer für das Ausfallfenster
+      selector:
+        entity:
+          filter:
+            - domain: input_text
+    notify_action:
+      name: notify.mobile_app-Aktion
+      selector:
+        text: {}
+mode: single
+triggers:
+  - trigger: time_pattern
+    seconds: "/10"
+  - trigger: state
+    entity_id: !input sequence_sensor
+    to:
+      - "unavailable"
+      - "unknown"
+variables:
+  sensor: !input sequence_sensor
+  helper: !input outage_helper
+  stamp: "{{ as_timestamp(now()) | int }}"
+  saved: "{{ states(helper).split('|') }}"
+  phase: "{{ saved[0] }}"
+  seen: "{{ as_timestamp(states[sensor].last_changed, 0) | int if states[sensor] is not none else 0 }}"
+  lost_at: >-
+    {% if trigger.platform == 'state' and trigger.from_state is not none and
+          is_number(trigger.from_state.state) %}
+      {{ as_timestamp(trigger.from_state.last_changed) | int }}
+    {% elif is_number(states(sensor)) and 0 < seen <= stamp %}
+      {{ seen }}
+    {% else %}{{ stamp }}{% endif %}
+  fresh: "{{ is_number(states(sensor)) and 0 <= stamp - seen < 30 }}"
+actions:
+  - condition: template
+    value_template: "{{ states(helper) not in ['unknown','unavailable'] }}"
+  - choose:
+      - conditions: "{{ not fresh and phase not in ['pending','alarm'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input outage_helper
+            data:
+              value: "pending|{{ lost_at }}|0"
+      - conditions: "{{ not fresh and phase == 'pending' and stamp - (saved[1] | int(stamp)) >= 300 }}"
+        sequence:
+          - action: !input notify_action
+            data:
+              message: "Bilderrahmen seit fünf Minuten ohne frischen Status."
+              data:
+                tag: "{{ helper }}-availability"
+          - action: input_text.set_value
+            target:
+              entity_id: !input outage_helper
+            data:
+              value: "alarm|{{ saved[1] }}|0"
+      - conditions: "{{ fresh and phase == 'alarm' }}"
+        sequence:
+          - action: !input notify_action
+            data:
+              message: "Bilderrahmen meldet wieder aktuellen Status."
+              data:
+                tag: "{{ helper }}-availability"
+          - action: input_text.set_value
+            target:
+              entity_id: !input outage_helper
+            data:
+              value: "ok|{{ saved[1] }}|{{ stamp }}"
+      - conditions: "{{ fresh and phase == 'pending' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input outage_helper
+            data:
+              value: "ok|0|0"

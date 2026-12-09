@@ -1,0 +1,10 @@
+[Unit]
+Description=Pictureframe-Transaktionsstatus nach Start und Unterbrechung prüfen
+
+[Timer]
+OnBootSec=45
+OnUnitInactiveSec=5min
+Unit=pictureframe-resume.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,18 @@
+installation = "/opt/pictureframe"
+transactions = "/var/lib/pictureframe-management"
+status_file = "/run/pictureframe/status.json"
+repository = "/home/pictureframe-fetch/pictureframe.git"
+fetch_user = "pictureframe-fetch"
+session_user = "ilan"
+display = ":0"
+xauthority = "/home/ilan/.Xauthority"
+browser_unit = "pictureframe-kiosk.service"
+recovery_db = "/var/lib/pictureframe/recovery.sqlite"
+health_timeout = 180
+selected = "v1.0.0"
+
+[approved."v1.0.0"]
+commit = "HIER_DEN_GEPRUEFTEN_40_STELLIGEN_COMMIT_EINTRAGEN"
+archive_sha256 = "HIER_DEN_SHA256_DES_FREIGEGEBENEN_GIT_ARCHIVS_EINTRAGEN"
+approval = "erste-freigabe"
+profile = "rahmen1"

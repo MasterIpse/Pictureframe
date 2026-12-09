@@ -1,0 +1,19 @@
+# Beispiel für 800×480. Auflösung, WM_CLASS und Ausschnitte am Kiosk kalibrieren.
+window_class = "Chromium"
+photo = [40, 100, 720, 340]
+# x, y, Breite, Höhe je Ziffer, eng um die Ziffer. Doppelpunkte auslassen.
+digits = [[14, 14, 24, 45], [38, 14, 24, 45], [74, 14, 24, 45], [98, 14, 24, 45]]
+glyph_file = "clock-glyphs.json"
+fallback_glyph_file = "fallback-glyphs.json"
+max_identical_intervals = 1
+repair_photo_stall = false
+photo_deadline = 40
+photo_delta = 12
+threshold = 170
+dark_digits = false
+
+[clock_overlay]
+font_family = "DejaVu Sans Mono"
+pixels = 36
+foreground = "#ffffff"
+background = "#101720"

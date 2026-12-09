@@ -1,0 +1,14 @@
+device_id = "rahmen-labor"
+name = "Bilderrahmen Labor"
+host = "127.0.0.1"
+port = 1883
+tls = false
+state_file = "/var/lib/pictureframe/mqtt.sqlite"
+version_file = "/opt/pictureframe/current/VERSION"
+
+# Für Betriebsbroker TLS aktivieren und passende Port- und Zugangsdaten setzen.
+# username = "pictureframe"
+# password_file = "/etc/pictureframe/mqtt-password"
+# ca_file = "/etc/pictureframe/mqtt-ca.pem"
+# discovery_prefix = "homeassistant"
+# birth_topic = "homeassistant/status"

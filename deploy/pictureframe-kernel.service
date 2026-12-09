@@ -1,0 +1,14 @@
+[Unit]
+Description=Begrenzte lokale SDIO-Kerneldiagnose
+
+[Service]
+DynamicUser=yes
+SupplementaryGroups=systemd-journal
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RuntimeDirectory=pictureframe-kernel
+ExecStart=/usr/bin/python3 -IB /usr/local/libexec/pictureframe/kernel_health.py wlan0
+Restart=on-failure
+RestartSec=30

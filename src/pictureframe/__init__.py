@@ -1,0 +1,1 @@
+"""Lokale Überwachung für Pictureframe."""

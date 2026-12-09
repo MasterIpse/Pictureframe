@@ -1,0 +1,88 @@
+blueprint:
+  name: Pictureframe – Störungen und Neustarts
+  domain: automation
+  description: Verarbeitet Ereignisse eines Rahmens und quittiert ihre ID nach dem Benachrichtigungsaufruf.
+  input:
+    event_topic:
+      name: Ereignis-Topic des Rahmens
+      selector:
+        text: {}
+    notify_action:
+      name: Benachrichtigungsaktion des iPhones (notify.mobile_app_…)
+      selector:
+        text: {}
+    outage_helper:
+      name: Optionaler Texthelfer der HA-Erreichbarkeitsüberwachung
+      default: ""
+      selector:
+        text: {}
+    receipt:
+      name: Persistenter Texthelfer dieses Rahmens (maximal 255 Zeichen einstellen)
+      selector:
+        entity:
+          filter:
+            - domain: input_text
+mode: queued
+max: 10
+triggers:
+  - trigger: mqtt
+    topic: !input event_topic
+    qos: 1
+variables:
+  outage_helper: !input outage_helper
+  receipt: !input receipt
+  topic: !input event_topic
+actions:
+  - condition: template
+    value_template: >-
+      {{ topic is match('^pictureframe/[a-z0-9_-]{1,48}/event$') and
+         trigger.payload_json is defined and trigger.payload_json is mapping and
+         trigger.payload_json.kind in ['reboot', 'prolonged_fault'] and
+         trigger.payload_json.id is string and trigger.payload_json.id is match('^[a-zA-Z0-9_-]{1,120}$') and
+         trigger.payload_json.id.startswith(topic.split('/')[1] ~ '-') and
+         ((trigger.payload_json.kind == 'reboot' and trigger.payload_json.reason is string) or
+          (trigger.payload_json.kind == 'prolonged_fault' and trigger.payload_json.causes is sequence and
+           trigger.payload_json.causes is not string and trigger.payload_json.time_valid is boolean)) and
+         states(receipt) not in ['unknown','unavailable'] }}
+  - variables:
+      ev: "{{ trigger.payload_json }}"
+      saved: "{{ states(receipt).split('|') }}"
+      slot: "{{ 0 if trigger.payload_json.kind == 'reboot' else 1 }}"
+  - if:
+      - condition: template
+        value_template: "{{ (saved[slot] | default('')) != ev.id }}"
+    then:
+      - if:
+          - condition: template
+            value_template: >-
+              {% set window = states(outage_helper).split('|') if outage_helper else [] -%}
+              {% set t = ev.reported_at | default(none) -%}
+              {{ not (ev.kind == 'prolonged_fault' and t is number and window | length == 3
+                      and window[0] in ['alarm','ok'] and 0 < window[1] | int(0) <= t
+                      and (window[0] == 'alarm' or t <= window[2] | int(0))
+                      and ev.causes | length > 0 and not ev.display) }}
+        then:
+          - action: !input notify_action
+            data:
+              title: Bilderrahmen
+              message: >-
+                {% if ev.kind == 'reboot' %}Systemneustart angefordert ({{ ev.reason }}).
+                {% else %}Störung seit mindestens fünf Minuten. {{ ev.causes | join(', ') }}
+                {{ ev.display or '' }}{{ ' · Systemzeit ungeprüft' if not ev.time_valid else '' }}{% endif %}
+              data:
+                tag: "{{ ev.id }}"
+      - action: input_text.set_value
+        target:
+          entity_id: !input receipt
+        data:
+          value: >-
+            {{ (ev.id if slot == 0 else saved[0] | default('')) ~ '|' ~
+               (ev.id if slot == 1 else saved[1] | default('')) }}
+  - condition: template
+    value_template: "{{ (states(receipt).split('|')[slot] | default('')) == ev.id }}"
+  - action: mqtt.publish
+    data:
+      topic: "{{ topic.rsplit('/',1)[0] }}/ack"
+      payload: "{{ ev.id }}"
+      qos: 1
+      retain: false

@@ -1,0 +1,42 @@
+# Freigabeprüfung Pictureframe 1.0.0-rc2
+
+**Entscheidung: lokaler Kandidat für den externen Gegencheck.** Die VM-Ergebnisse erlauben die Vorbereitung einer Hardwareabnahme. Eine produktive Installation, eine HA-Konfigurationsänderung, ein Neustart des Pi und eine Veröffentlichung waren nicht Gegenstand der Prüfung. RC1 bleibt mit seinen damaligen Ergebnissen separat nachvollziehbar. [RC1-Prüfprotokoll](RELEASE_REVIEW_RC1.md)
+
+## Befunde und Entscheidungen
+
+| Reviewpunkt | Gegenprüfung und Ergebnis |
+|---|---|
+| 1. SDIO bei aktivem NetworkManager | RC1 prüfte für höhere Eskalation ausschließlich den fehlgeschlagenen Manager. RC2 prüft zusätzlich Kernelereignis, Kartenbindung, lokales Netzsymptom, geladenen aktiven Manager ohne ausstehenden Job und zeitlichen Zusammenhang. Eine höhere Aktion erfordert anhaltende unabhängige Evidenz und nach der vorherigen Aktion neue Belege. Ein reiner AP-Ausfall erlaubt höchstens den Profil-Verbindungsversuch. Neustartreservierung, Wartungssperre, Zustellplatz und Budgets sind weiterhin im selben Ledger. |
+| 2. Uhr nach Dienstneustart | RC1 verlor den Anker und begrenzte die Gültigkeit fest. Ein eigenständiger unprivilegierter Leser beobachtet jetzt timesyncd und erzeugt einen geschützten Beleg in tmpfs. Die Anzeige prüft Marker, Boot-ID, vergangene Bootzeit, UTC-Abweichung und konfiguriertes Fehlerbudget. Im Normalbetrieb erneuert ein frischer Abgleich den Anker. Offline wächst die Unsicherheit, beim Dienstneustart läuft das ursprüngliche Budget weiter. Ein Kaltstart ohne Abgleich zeigt keine Uhr. |
+| 3. Capture-Ausfall | Die dauerhafte Sperre in RC1 war reproduzierbar. RC2 verdeckt, wartet und prüft während eines begrenzten sichtbaren Versuchs erneut. Zwei unterschiedliche passende Werte erlauben die dauerhafte Freigabe. Die unabhängige Wartungsfläche überwacht das Ablaufdatum des Versuchs. |
+| 4. Browser und native Uhr | RC1 hatte einen unerfüllbaren Reload-Aufruf. RC2 nutzt den tatsächlich vorhandenen Restart der Browser-Benutzerunit mit dem bestehenden Limit von zwei in zehn Minuten. Gestoppte Renderer werden im Prozessbaum des Kioskfensters erkannt. Gleich aussehende Motive allein erlauben im Standardprofil keinen Browserneustart. Wer eine belastbare Obergrenze für identische Bilder kennt, kann nach einem gescheiterten sichtbaren Probelauf eine begrenzte Reparatur aktivieren. Ein nachgewiesener nativer Uhrfehler baut das Overlay lokal neu auf. |
+| 5. Sitzungsstart | Auf dem Pi startet die Login-Shell startx. Der Kioskstarter startet openbox-session und führt Chromium per exec aus. Der RC2-Konverter konnte diesen tatsächlichen Starter im Speicher aufteilen. Im Zielaufbau gehört Openbox zur X-Sitzung, Chromium zur Benutzer-Unit. Die Startkette wartet auf die Guard-PID im aktuellen X-Server. Nach X-Verlust beginnt die Login-Schleife mit begrenzten Abständen erneut. |
+| 6. Externer Beobachter | Ein zweiter, auf HA laufender Blueprint beobachtet Sequenzfortschritt und Nichtverfügbarkeit. Ein persistenter Helfer merkt sich das Alarmfenster. Alarm nach fünf Minuten und Prüfung im 10-s-Raster, Rückkehrmeldung nach frischer Sequenz. Der Ereignis-Blueprint kann überlappende, zeitlich belegte Transportmeldungen quittieren, ohne nochmals zu benachrichtigen. Neustartmeldungen bleiben eigenständig. |
+| 7. Diagnose | Temperatur aus dem thermischen Sysfs-Sensor. Ein separater Leser beobachtet bis zu 128 Kernelmeldungen alle fünf Sekunden. Er veröffentlicht ausschließlich kompakte Zustände und Zeitstempel im RAM. Keine rohen Journaltexte über MQTT. Messverlust, kein Treffer im Fenster, aktuelles und historisches Ereignis haben unterschiedliche Zustände. |
+| 8. Rechte | Der Displaydienst erhält NoNewPrivileges und eine separat bereitzustellende Polkit-Regel für den festen Dienstkontext. Die Desktop-Sitzung erhält nur die zusätzliche Startfreigabe für die Schutzanzeige. Journalzugriff bleibt beim separaten Leser. Bestehende Systemrechte des Kontos sind Gegenstand der Geräteabnahme. |
+
+## Befunde direkt vom Raspberry Pi
+
+- Der SDIO-Adapter verwendet **mmc1:0001:1 und mmc1:0001:2**, beide am Treiber brcmfmac. Eine erste Fassung hielt zwei Funktionen für zwei Karten und lieferte „unavailable“. Die Korrektur gruppiert nach Karte. Auf dem Zielgerät funktionierte die kurze journalctl-Option `-k`. Nach der Korrektur lieferte der nur im Speicher aufgerufene Leser **clear** sowie **46,16 °C**. Das belegt einen funktionierenden Leseweg unter dem SSH-Konto und ein Beobachtungsfenster ohne passenden Treffer.
+- timesyncd meldete NTP-Offset **+8,649 ms**, Root Distance **4,836 ms** und Frequenz **+0,781 ppm**. Eine erste 60-s-Stichprobe zwischen rohem und korrigiertem Takt ergab **80,75 ppm**. Eine zweite, beidseitig eingeklammerte Messung über **120,00068 s** ergab **+1,3323 ppm** mit circa **0,0213 ppm** Abtastunsicherheit. Beide erfolgten bei laufender Zeitsynchronisation. Daraus lässt sich weder die absolute Offline-Drift noch eine garantierte Obergrenze über Temperaturwechsel ableiten.
+- Für das Betriebsziel von 24 h und 30 s ergibt sich bei 1 s Anfangsunsicherheit und 2 s Reserve rechnerisch **312,5 ppm**. Bis zum unabhängigen 24-h-Gerätetest gelten die konservativen Profilstandardwerte von **3.600 s und 2 s**. Die Kalibrierung muss den gesamten zugelassenen Last- und Temperaturbereich abdecken.
+
+## Automatisierte Abnahme auf der Entwicklungs-VM
+
+| Virtueller X11-Bildschirm | Tests | Ergebnis | Dauer |
+|---|---:|---|---:|
+| 800 × 480 | 96 | alle bestanden, keine übersprungen | 61,144 s |
+| 1920 × 1080 | 96 | alle bestanden, keine übersprungen | 61,086 s |
+
+Beide Läufe verwendeten dieselbe vollständige unittest-Suite mit Xvfb, Tk, Chromium, lokalem Mosquitto und systemd-Benutzersitzung. Zu den Regressionen gehören ein gestoppter Chromium-Renderer, vorübergehender Capture-Verlust bei durchgehender Netzstörung, erneute sichtbare Ersatzuhrprüfung, Treiberevidenz bei aktivem NetworkManager und Uhranker über Dienstneustarts. Die HA-Logik wurde lokal mit Templates und Zustandsübergängen geprüft. Die Prüfung der sieben systemd-Unit-Dateien mit `systemd-analyze verify` in einer lokalen Prüfumgebung und die Shell-Syntaxprüfung der Startskripte waren erfolgreich.
+
+Das ZIP in `dist/pictureframe-1.0.0-rc2-src.zip` identifiziert den Kandidaten zusammen mit seiner externen SHA-256-Datei. Es enthält ein internes `SHA256SUMS` für die Einzeldateien. Zum Gegencheck im Verzeichnis mit beiden Dateien `sha256sum -c pictureframe-1.0.0-rc2-src.zip.sha256` ausführen. Für die spätere Produktivfreigabe sind ein eigener freigegebener Tag und der Archivhash für den Updater erforderlich.
+
+## Verbleibende Freigabebedingungen
+
+1. Reale SDIO-Störung oder gesicherte Originalereignisse zur Hardwareabnahme verwenden. Bei hoher Lograte können Treffer zwischen den Abfragen verschwinden. Ohne eindeutige oder hinreichend frische Evidenz bleibt die höhere Aktion gesperrt. Ein dauerhaft beschäftigter Renderer mit unveränderten Bildern lässt sich ohne zusätzliche Referenz nicht sicher von einer absichtlichen Standsequenz unterscheiden.
+2. HDMI-Beobachtung bei Boot, X-Neustart, Dienstwechsel, abgelaufener Uhr und Capture-Ausfall. Das sichtbare Prüffenster dauert höchstens vier Sekunden. Ein hängender X-Server oder ein Panel mit stehengebliebenem Bild bleibt außerhalb des verlässlichen X11-Rücklesepfads. Insbesondere das Freilegen der ursprünglichen Dashboard-Uhr bei Fensterverlust und die Startreihenfolge mit den realen Openbox-Autostarts müssen am Gerät geprüft werden.
+3. Labor-HA einschließlich Empfang auf dem iPhone prüfen. Ist HA selbst ausgefallen, kann es in dieser Zeit nicht benachrichtigen. Bei unklarer Ereigniszeit hat der Erhalt der Meldung Vorrang vor Deduplizierung. Polkit-Regel auf dem verwendeten OS mit tatsächlicher Dienstidentität, bestehenden Regeln, Inhibitoren und Privatprofil verifizieren.
+4. Einmaligen Bootstrap und die Rückkehr zum gesicherten Login-/Kioskstart auf einem wiederherstellbaren armhf-Abbild testen. Die stabilen Helfer und Änderungen am Sitzungsstart benötigen ihren eigenen Rückweg. Der reine Tag-Rollback wechselt den Anwendungscode. Stromverlust, Hardware-Watchdog und der 72-h-Lauf mit RAM-, CPU-, Log- und SD-Schreibbudgets bleiben offen.
+
+Die reproduzierbaren Versuche und die zugehörigen Sollwerte stehen im [Testplan](TEST_PLAN.md). Die Einrichtung von Profilen, Sitzungsstart und Rechten steht in der [Deployment-Anleitung](DEPLOYMENT.md).

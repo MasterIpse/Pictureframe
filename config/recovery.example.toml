@@ -1,0 +1,7 @@
+# Beispiel für den NetworkManager-Adapter. Vor Verwendung auf dem Testgerät prüfen.
+state_file = "/var/lib/pictureframe/recovery.sqlite"
+wifi_profile = "netplan-wlan0-WeAll"
+browser_unit = "pictureframe-kiosk.service"
+reconnect_after = 30
+service_after = 120
+reboot_after = 300

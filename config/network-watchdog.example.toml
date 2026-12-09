@@ -1,0 +1,28 @@
+# Beispielwerte aus Dokumentationsnetzen. Für ein Labor durch eigene Ziele ersetzen.
+interface = "wlan0"
+dns_server = "192.0.2.53"
+dns_name = "example.org"
+ha_url = "http://192.0.2.20:8123/"
+ha_status = 200
+# Für HTTPS optional den Zertifikatsnamen zur oben angegebenen IP eintragen.
+# ha_tls_name = "ha.example.org"
+
+[gateway]
+ip = "192.0.2.1"
+port = 443
+
+[[internet]]
+ip = "198.51.100.10"
+port = 443
+
+[[internet]]
+ip = "203.0.113.10"
+port = 443
+
+[timing]
+interval = 10
+timeout = 3
+retry_delay = 1
+scheduler_slack = 1
+offline_after = 20
+stable_for = 30

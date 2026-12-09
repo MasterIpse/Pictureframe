@@ -1,0 +1,9 @@
+[Unit]
+Description=Unterbrochene Pictureframe-Transaktion wiederaufnehmen
+After=systemd-user-sessions.service
+ConditionPathExists=/var/lib/pictureframe-management/transaction.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/pictureframe/admin resume
+TimeoutStartSec=40min

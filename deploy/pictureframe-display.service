@@ -1,0 +1,31 @@
+[Unit]
+Description=Pictureframe Anzeige und Überwachung
+Wants=pictureframe-clock.service pictureframe-kernel.service
+Requires=pictureframe-legacy-guard.service
+After=systemd-user-sessions.service pictureframe-legacy-guard.service
+ConditionPathExists=/opt/pictureframe/current/COMMIT
+StartLimitIntervalSec=60
+StartLimitBurst=3
+OnFailure=pictureframe-legacy-guard.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+WatchdogSec=5s
+WatchdogSignal=SIGKILL
+LimitCORE=0
+LogNamespace=pictureframe
+User=ilan
+NoNewPrivileges=yes
+RuntimeDirectory=pictureframe
+RuntimeDirectoryPreserve=restart
+RuntimeDirectoryMode=0755
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+ExecStart=/usr/local/libexec/pictureframe/admin run
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=25
+
+[Install]
+WantedBy=multi-user.target

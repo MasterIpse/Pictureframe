@@ -1,0 +1,15 @@
+[Unit]
+Description=Zeitlose Wartungsanzeige für den Bestandskiosk
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=notify
+WatchdogSec=5s
+WatchdogSignal=SIGKILL
+LimitCORE=0
+User=ilan
+ExecStart=/usr/local/libexec/pictureframe/admin guard
+TimeoutStartSec=10
+Restart=on-failure
+RestartSec=10

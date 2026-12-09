@@ -1,0 +1,15 @@
+[Unit]
+Description=Bootgebundener Zeitbeleg für Pictureframe
+After=local-fs.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+RuntimeDirectory=pictureframe-clock
+RuntimeDirectoryPreserve=restart
+ExecStart=/usr/bin/python3 -IB /usr/local/libexec/pictureframe/time_anchor.py
+Restart=on-failure
+RestartSec=5
